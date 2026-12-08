@@ -47,7 +47,7 @@ describe('ping-ip Node - Performance Tests', function () {
             });
 
             // Send multiple ping requests
-            var targets = ['127.0.0.1', '127.0.0.3', '127.0.0.2', '1.0.0.1', 'localhost'];
+            var targets = ['127.0.0.1', '127.0.0.3', '127.0.0.2', '127.0.0.4', 'localhost'];
             for (let i = 0; i < totalRequests; i++) {
                 n1.receive({ payload: targets[i % targets.length] });
             }
