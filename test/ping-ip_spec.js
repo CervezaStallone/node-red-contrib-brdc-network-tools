@@ -45,7 +45,7 @@ describe('ping-ip Node', function () {
 
     it('should ping a valid IP address from config', function (done) {
         var flow = [
-            { id: "n1", type: "ping-ip", ipAddress: "8.8.8.8", timeout: 5000, wires: [["n2"], ["n3"]] },
+            { id: "n1", type: "ping-ip", ipAddress: "127.0.0.1", timeout: 5000, wires: [["n2"], ["n3"]] },
             { id: "n2", type: "helper" },
             { id: "n3", type: "helper" }
         ];
@@ -59,8 +59,8 @@ describe('ping-ip Node', function () {
                 try {
                     msg.should.have.property('payload');
                     msg.payload.should.have.property('alive', true);
-                    msg.payload.should.have.property('host', '8.8.8.8');
-                    msg.should.have.property('ip', '8.8.8.8');
+                    msg.payload.should.have.property('host', '127.0.0.1');
+                    msg.should.have.property('ip', '127.0.0.1');
                     msg.should.have.property('timestamp');
                     done();
                 } catch(err) {
@@ -87,15 +87,15 @@ describe('ping-ip Node', function () {
                 try {
                     msg.should.have.property('payload');
                     msg.payload.should.have.property('alive', true);
-                    msg.payload.should.have.property('host', '1.1.1.1');
-                    msg.should.have.property('ip', '1.1.1.1');
+                    msg.payload.should.have.property('host', '127.0.0.3');
+                    msg.should.have.property('ip', '127.0.0.3');
                     done();
                 } catch(err) {
                     done(err);
                 }
             });
 
-            n1.receive({ payload: "1.1.1.1" });
+            n1.receive({ payload: "127.0.0.3" });
         });
     });
 
@@ -114,15 +114,15 @@ describe('ping-ip Node', function () {
                 try {
                     msg.should.have.property('payload');
                     msg.payload.should.have.property('alive', true);
-                    msg.payload.should.have.property('host', '8.8.4.4');
-                    msg.should.have.property('ip', '8.8.4.4');
+                    msg.payload.should.have.property('host', '127.0.0.2');
+                    msg.should.have.property('ip', '127.0.0.2');
                     done();
                 } catch(err) {
                     done(err);
                 }
             });
 
-            n1.receive({ ip: "8.8.4.4" });
+            n1.receive({ ip: "127.0.0.2" });
         });
     });
 
@@ -169,14 +169,14 @@ describe('ping-ip Node', function () {
                     msg.should.have.property('payload');
                     msg.payload.should.have.property('alive', true);
                     msg.payload.should.have.property('host');
-                    msg.should.have.property('ip', 'google.com');
+                    msg.should.have.property('ip', 'localhost');
                     done();
                 } catch(err) {
                     done(err);
                 }
             });
 
-            n1.receive({ payload: "google.com" });
+            n1.receive({ payload: "localhost" });
         });
     });
 
@@ -302,7 +302,7 @@ describe('ping-ip Node', function () {
 
     it('should prioritize msg.payload over configured IP', function (done) {
         var flow = [
-            { id: "n1", type: "ping-ip", ipAddress: "8.8.8.8", timeout: 5000, wires: [["n2"], ["n3"]] },
+            { id: "n1", type: "ping-ip", ipAddress: "127.0.0.1", timeout: 5000, wires: [["n2"], ["n3"]] },
             { id: "n2", type: "helper" },
             { id: "n3", type: "helper" }
         ];
@@ -313,15 +313,15 @@ describe('ping-ip Node', function () {
             
             n2.on("input", function (msg) {
                 try {
-                    msg.should.have.property('ip', '1.1.1.1');
-                    msg.payload.should.have.property('host', '1.1.1.1');
+                    msg.should.have.property('ip', '127.0.0.3');
+                    msg.payload.should.have.property('host', '127.0.0.3');
                     done();
                 } catch(err) {
                     done(err);
                 }
             });
 
-            n1.receive({ payload: "1.1.1.1" });
+            n1.receive({ payload: "127.0.0.3" });
         });
     });    it('should include timing information in successful ping', function (done) {
         var flow = [
@@ -348,7 +348,7 @@ describe('ping-ip Node', function () {
                 }
             });
 
-            n1.receive({ payload: "8.8.8.8" });
+            n1.receive({ payload: "127.0.0.1" });
         });
     });
 
