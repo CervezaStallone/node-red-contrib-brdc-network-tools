@@ -1,5 +1,5 @@
 module.exports = function(RED) {
-    const { exec } = require('child_process');
+    const { execFile } = require('child_process');
 
     function TracerouteNode(config) {
         RED.nodes.createNode(this, config);
@@ -14,21 +14,29 @@ module.exports = function(RED) {
         node.on('input', function(msg) {
             // msg.payload overrides node.target if truthy
             var target = msg.payload ? String(msg.payload) : node.target;
-            var maxHops = msg.maxHops || node.maxHops;
+            var maxHops = Number(msg.maxHops || node.maxHops);
+            var timeout = Number(msg.timeout || node.timeout);
 
             if (!target) {
                 node.error("No target provided", msg);
                 return;
             }
 
+            if (target.startsWith('-')) {
+                node.error("Invalid target: " + target, msg);
+                return;
+            }
+
             node.status({fill: "yellow", shape: "dot", text: "tracing " + target});
 
             var isWindows = process.platform === 'win32';
-            var command = isWindows
-                ? `tracert -h ${maxHops} -w 2000 ${target}`
-                : `traceroute -m ${maxHops} -w 2 -q 1 ${target}`;
+            var command = isWindows ? 'tracert' : 'traceroute';
+            var args = isWindows
+                ? ['-h', String(maxHops), '-w', '2000', target]
+                : ['-m', String(maxHops), '-w', '2', '-q', '1', target];
 
-            exec(command, { timeout: node.timeout }, function(error, stdout, stderr) {
+            // No shell: the target can come from msg.payload
+            execFile(command, args, { timeout: timeout }, function(error, stdout, stderr) {
                 if (error && (!stdout || stdout.length === 0)) {
                     node.status({fill: "red", shape: "ring", text: "error"});
 

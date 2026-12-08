@@ -99,9 +99,13 @@ Discover devices on your network using CIDR notation, IP ranges, or single addre
 - Concurrent scanning with progress reporting
 - Configurable timeouts and concurrency
 
+**Message overrides:** `msg.subnet` (or a `msg.payload` holding an IP, CIDR or range), `msg.portRange`, `msg.timeout`, `msg.concurrent`, `msg.includeHostnames`, `msg.includePorts`, `msg.includeBonjourServices`, `msg.bonjourServiceTypes`, `msg.bonjourTimeout`, `msg.progress`.
+
+**Live results:** set *Per host* (or `msg.progress`) to `found`, `failed` or `all` to get one message per host on the second output while the scan runs. The full report still arrives on the first output.
+
 **Usage:**
 ```
-Input: { payload: "192.168.1.0/24", includeBonjourServices: true }
+Input: { payload: "192.168.1.0/24", includeBonjourServices: true, progress: "all" }
 Output: { 
   payload: {
     devices: [
