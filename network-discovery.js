@@ -2,7 +2,7 @@ module.exports = function(RED) {
     const ping = require('ping');
     const net = require('net');
     const dns = require('dns');
-    const { exec } = require('child_process');
+    const { execFile } = require('child_process');
     const bonjour = require('bonjour');
 
     function NetworkDiscoveryNode(config) {
@@ -19,6 +19,7 @@ module.exports = function(RED) {
         node.includeBonjourServices = config.includeBonjourServices || false;
         node.bonjourServiceTypes = config.bonjourServiceTypes || 'http,ssh,ftp,smb';
         node.bonjourTimeout = config.bonjourTimeout || 5000;
+        node.progress = config.progress || 'none';
         
         // Parse service types if it's a string
         if (typeof node.bonjourServiceTypes === 'string') {
@@ -42,15 +43,21 @@ module.exports = function(RED) {
                 return;
             }
 
-            var subnet = msg.subnet || node.subnet;
-            var portRange = msg.portRange || node.portRange;
-            var timeout = msg.timeout || node.timeout;
-            var concurrent = msg.concurrent || node.concurrent;
+            // msg.payload is only used when it looks like a subnet (Inject sends a timestamp by default)
+            var ipv4 = '(\\d{1,3}\\.){3}\\d{1,3}';
+            var subnetPattern = new RegExp(`^${ipv4}(/\\d{1,2}|-(${ipv4}|\\d{1,3}))?$`);
+            var payloadSubnet = typeof msg.payload === 'string' && subnetPattern.test(msg.payload.trim()) ? msg.payload.trim() : null;
+
+            var subnet = msg.subnet || payloadSubnet || node.subnet;
+            var portRange = String(msg.portRange || node.portRange);
+            var timeout = Number(msg.timeout || node.timeout);
+            var concurrent = Number(msg.concurrent || node.concurrent);
+            var progress = msg.progress || node.progress;
             var includeHostnames = msg.hasOwnProperty('includeHostnames') ? msg.includeHostnames : node.includeHostnames;
             var includePorts = msg.hasOwnProperty('includePorts') ? msg.includePorts : node.includePorts;
             var includeBonjourServices = msg.hasOwnProperty('includeBonjourServices') ? msg.includeBonjourServices : node.includeBonjourServices;
             var bonjourServiceTypes = msg.bonjourServiceTypes || node.bonjourServiceTypes;
-            var bonjourTimeout = msg.bonjourTimeout || node.bonjourTimeout;
+            var bonjourTimeout = Number(msg.bonjourTimeout || node.bonjourTimeout);
 
             // Parse service types if it's a string
             if (typeof bonjourServiceTypes === 'string') {
@@ -58,8 +65,15 @@ module.exports = function(RED) {
             }
 
             // Check for explicitly empty subnet configurations
-            if (!subnet || subnet.trim() === '' || (config.subnet === "" && !msg.subnet)) {
+            if (!subnet || subnet.trim() === '' || (config.subnet === "" && !msg.subnet && !payloadSubnet)) {
                 node.error("No subnet specified", msg);
+                return;
+            }
+
+            // Hostnames stay allowed; a leading dash would be read by ping as an option
+            subnet = String(subnet).trim();
+            if (!/^[a-z0-9][a-z0-9./ -]*$/i.test(subnet)) {
+                node.error("Invalid subnet: " + subnet, msg);
                 return;
             }
 
@@ -71,10 +85,10 @@ module.exports = function(RED) {
             node.log(`Include hostnames: ${includeHostnames}, Include ports: ${includePorts}`);
             node.log(`Include Bonjour services: ${includeBonjourServices}, Service types: ${bonjourServiceTypes}`);
             
-            discoverNetwork(subnet, portRange, timeout, concurrent, includeHostnames, includePorts, includeBonjourServices, bonjourServiceTypes, bonjourTimeout, msg);
+            discoverNetwork(subnet, portRange, timeout, concurrent, includeHostnames, includePorts, includeBonjourServices, bonjourServiceTypes, bonjourTimeout, progress, msg);
         });
 
-        async function discoverNetwork(subnet, portRange, timeout, concurrent, includeHostnames, includePorts, includeBonjourServices, bonjourServiceTypes, bonjourTimeout, originalMsg) {
+        async function discoverNetwork(subnet, portRange, timeout, concurrent, includeHostnames, includePorts, includeBonjourServices, bonjourServiceTypes, bonjourTimeout, progress, originalMsg) {
             try {
                 var ipList = generateIPList(subnet);
                 var discoveredDevices = [];
@@ -88,6 +102,17 @@ module.exports = function(RED) {
                 if (totalHosts === 0) {
                     node.error("No IPs generated from subnet", originalMsg);
                     return;
+                }
+
+                // Per-host message on the second output while the scan runs
+                function sendProgress(state, host) {
+                    if (progress !== 'all' && progress !== state) return;
+                    node.send([null, {
+                        ...originalMsg,
+                        payload: { ...host },
+                        topic: `network-discovery/${state}`,
+                        progress: { scanned: scannedHosts, total: totalHosts }
+                    }]);
                 }
 
                 // Ping sweep with concurrency control
@@ -133,8 +158,10 @@ module.exports = function(RED) {
                             }
 
                             discoveredDevices.push(device);
+                            sendProgress('found', device);
                         } else {
                             node.log(`Host ${ip} is not alive: ${result.error || 'No response'} (tried: ${result.method})`);
+                            sendProgress('failed', { ip: ip, alive: false, error: result.error });
                         }
                         
                         semaphore--;
@@ -143,6 +170,7 @@ module.exports = function(RED) {
                         scannedHosts++;
                         semaphore--;
                         node.log(`Exception pinging ${ip}: ${error.message}`);
+                        sendProgress('failed', { ip: ip, alive: false, error: error.message });
                         return { alive: false, error: error.message, method: 'exception' };
                     });
 
@@ -320,7 +348,7 @@ module.exports = function(RED) {
                 var isWindows = process.platform === 'win32';
                 var config = {
                     timeout: Math.max(1, Math.floor(timeout / 1000)),
-                    extra: isWindows ? ["-n", "1", "-w", timeout.toString()] : ["-c", "1", "-W", Math.floor(timeout / 1000).toString()],
+                    extra: isWindows ? ["-n", "1", "-w", timeout.toString()] : ["-c", "1", "-W", Math.max(1, Math.ceil(timeout / 1000)).toString()],
                     numeric: false,
                     v6: false
                 };
@@ -377,13 +405,14 @@ module.exports = function(RED) {
         async function execPing(ip, timeout) {
             return new Promise((resolve) => {
                 var isWindows = process.platform === 'win32';
-                var command = isWindows 
-                    ? `ping -n 1 -w ${timeout} ${ip}`
-                    : `ping -c 1 -W ${Math.floor(timeout/1000)} ${ip}`;
+                // Arguments as an array: the target can come from msg, so never go through a shell
+                var args = isWindows
+                    ? ['-n', '1', '-w', String(timeout), ip]
+                    : ['-c', '1', '-W', String(Math.max(1, Math.ceil(timeout / 1000))), ip];
                 
-                node.log(`Executing: ${command}`);
+                node.log(`Executing: ping ${args.join(' ')}`);
                 
-                exec(command, { timeout: timeout + 1000 }, (error, stdout, stderr) => {
+                execFile('ping', args, { timeout: timeout + 1000 }, (error, stdout, stderr) => {
                     if (error) {
                         node.log(`Exec ping error for ${ip}: ${error.message}`);
                         resolve({ alive: false, time: 0, error: error.message, method: 'exec-error' });

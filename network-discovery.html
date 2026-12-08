@@ -13,10 +13,12 @@
             includePorts: {value: false},
             includeBonjourServices: {value: false},
             bonjourServiceTypes: {value: "http,ssh,ftp,smb"},
-            bonjourTimeout: {value: 5000, validate: RED.validators.number()}
+            bonjourTimeout: {value: 5000, validate: RED.validators.number()},
+            progress: {value: "none"}
         },
         inputs: 1,
-        outputs: 1,
+        outputs: 2,
+        outputLabels: ["report", "per host"],
         icon: "inject.png",
         label: function() {
             return this.name || "network-discovery";
@@ -63,6 +65,16 @@
         <div class="form-tips">Number of simultaneous ping operations</div>
     </div>
     <div class="form-row">
+        <label for="node-input-progress"><i class="fa fa-rss"></i> Per host</label>
+        <select id="node-input-progress">
+            <option value="none">Nothing (report only)</option>
+            <option value="found">Each found host</option>
+            <option value="failed">Each failed host</option>
+            <option value="all">Found and failed hosts</option>
+        </select>
+        <div class="form-tips">Messages sent on the second output while the scan runs</div>
+    </div>
+    <div class="form-row">
         <label for="node-input-includeHostnames"><i class="fa fa-tag"></i> Include Hostnames</label>
         <input type="checkbox" id="node-input-includeHostnames">
         <div class="form-tips">Perform reverse DNS lookup for discovered hosts</div>
@@ -99,6 +111,12 @@
     <h3>Inputs</h3>
     <dl class="message-properties">
         <dt class="optional">subnet <span class="property-type">string</span></dt>        <dd>Network subnet to scan (overrides configuration)</dd>
+
+        <dt class="optional">payload <span class="property-type">string</span></dt>
+        <dd>Used as the subnet when it is an IP, CIDR or range and <code>msg.subnet</code> is not set</dd>
+
+        <dt class="optional">progress <span class="property-type">string</span></dt>
+        <dd>Per-host messages on output 2: <code>none</code>, <code>found</code>, <code>failed</code> or <code>all</code></dd>
         
         <dt class="optional">portRange <span class="property-type">string</span></dt>
         <dd>Ports to scan on discovered hosts</dd>
@@ -126,7 +144,7 @@
     </dl>    <h3>Outputs</h3>
     <dl class="message-properties">
         <dt>payload <span class="property-type">object</span></dt>
-        <dd>Discovery report with found devices and scan statistics</dd>
+        <dd>Output 1: discovery report with found devices and scan statistics. Output 2: one message per host, with <code>msg.topic</code> <code>network-discovery/found</code> or <code>network-discovery/failed</code> and <code>msg.progress</code> <code>{scanned, total}</code></dd>
     </dl>
 
     <h3>Features</h3>

@@ -77,7 +77,7 @@ module.exports = function(RED) {
             }
 
             monitoringInterval = setInterval(() => {
-                performMeasurement(targets);
+                performMeasurement(targets, undefined, msg.timeout);
             }, interval);
 
             node.status({fill: "green", shape: "dot", text: `monitoring ${targets.length} targets`});
@@ -94,7 +94,7 @@ module.exports = function(RED) {
             }
         }
 
-        async function performMeasurement(targets, originalMsg) {
+        async function performMeasurement(targets, originalMsg, timeoutOverride) {
             try {
                 var timestamp = new Date().toISOString();
 
@@ -115,7 +115,7 @@ module.exports = function(RED) {
                 // Ping all targets concurrently
                 var pingPromises = validTargets.map(async (target) => {
                     try {
-                        var result = await pingTarget(target);
+                        var result = await pingTarget(target, Number(timeoutOverride || (originalMsg && originalMsg.timeout) || node.timeout));
                         var measurement = {
                             target: target,
                             timestamp: timestamp,
@@ -190,9 +190,9 @@ module.exports = function(RED) {
             }
         }
 
-        async function pingTarget(target) {
+        async function pingTarget(target, timeout) {
             var pingConfig = {
-                timeout: node.timeout / 1000,
+                timeout: timeout / 1000,
                 extra: process.platform === 'win32' ? 
                     ["-n", "1", "-l", "32"] : 
                     ["-c", "1", "-s", "32"]
