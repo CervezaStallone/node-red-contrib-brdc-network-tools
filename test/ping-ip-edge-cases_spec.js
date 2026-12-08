@@ -45,7 +45,7 @@ describe('ping-ip Node - Edge Cases', function () {
                 }
             });
 
-            n1.receive({ payload: "8.8.8.8" });
+            n1.receive({ payload: "127.0.0.1" });
         });
     });
 
@@ -105,9 +105,9 @@ describe('ping-ip Node - Edge Cases', function () {
             });
 
             // Send multiple requests rapidly
-            n1.receive({ payload: "8.8.8.8" });
-            n1.receive({ payload: "8.8.8.8" });
-            n1.receive({ payload: "8.8.8.8" });
+            n1.receive({ payload: "127.0.0.1" });
+            n1.receive({ payload: "127.0.0.1" });
+            n1.receive({ payload: "127.0.0.1" });
         });
     });    it('should validate IPv6 addresses', function (done) {
         var flow = [
@@ -142,7 +142,7 @@ describe('ping-ip Node - Edge Cases', function () {
         });
     });    it('should handle empty payload correctly', function (done) {
         var flow = [
-            { id: "n1", type: "ping-ip", ipAddress: "8.8.8.8", wires: [["n2"], ["n3"]] },
+            { id: "n1", type: "ping-ip", ipAddress: "127.0.0.1", wires: [["n2"], ["n3"]] },
             { id: "n2", type: "helper" },
             { id: "n3", type: "helper" }
         ];
@@ -153,8 +153,8 @@ describe('ping-ip Node - Edge Cases', function () {
             
             n2.on("input", function (msg) {
                 try {
-                    msg.should.have.property('ip', '8.8.8.8');
-                    msg.payload.should.have.property('host', '8.8.8.8');
+                    msg.should.have.property('ip', '127.0.0.1');
+                    msg.payload.should.have.property('host', '127.0.0.1');
                     done();
                 } catch(err) {
                     done(err);
@@ -167,7 +167,7 @@ describe('ping-ip Node - Edge Cases', function () {
 
     it('should handle null payload correctly', function (done) {
         var flow = [
-            { id: "n1", type: "ping-ip", ipAddress: "8.8.8.8", wires: [["n2"], ["n3"]] },
+            { id: "n1", type: "ping-ip", ipAddress: "127.0.0.1", wires: [["n2"], ["n3"]] },
             { id: "n2", type: "helper" },
             { id: "n3", type: "helper" }
         ];
@@ -178,8 +178,8 @@ describe('ping-ip Node - Edge Cases', function () {
             
             n2.on("input", function (msg) {
                 try {
-                    msg.should.have.property('ip', '8.8.8.8');
-                    msg.payload.should.have.property('host', '8.8.8.8');
+                    msg.should.have.property('ip', '127.0.0.1');
+                    msg.payload.should.have.property('host', '127.0.0.1');
                     done();
                 } catch(err) {
                     done(err);
@@ -207,7 +207,7 @@ describe('ping-ip Node - Edge Cases', function () {
                     responseReceived = true;
                     try {
                         msg.should.have.property('payload');
-                        msg.should.have.property('ip', '8.8.8.8');
+                        msg.should.have.property('ip', '127.0.0.1');
                         done();
                     } catch(err) {
                         done(err);
@@ -218,7 +218,7 @@ describe('ping-ip Node - Edge Cases', function () {
             helper.getNode("n2").on("input", handleResponse);
             helper.getNode("n3").on("input", handleResponse);
 
-            n1.receive({ payload: "8.8.8.8" });
+            n1.receive({ payload: "127.0.0.1" });
         });
     });
 

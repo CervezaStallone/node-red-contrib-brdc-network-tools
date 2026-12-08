@@ -47,7 +47,7 @@ describe('ping-ip Node - Performance Tests', function () {
             });
 
             // Send multiple ping requests
-            var targets = ['8.8.8.8', '1.1.1.1', '8.8.4.4', '1.0.0.1', 'google.com'];
+            var targets = ['127.0.0.1', '127.0.0.3', '127.0.0.2', '127.0.0.4', 'localhost'];
             for (let i = 0; i < totalRequests; i++) {
                 n1.receive({ payload: targets[i % targets.length] });
             }
@@ -87,7 +87,7 @@ describe('ping-ip Node - Performance Tests', function () {
 
             // Send requests to reliable hosts
             for (let i = 0; i < totalRequests; i++) {
-                n1.receive({ payload: '8.8.8.8' });
+                n1.receive({ payload: '127.0.0.1' });
             }
         });
     });
@@ -131,9 +131,9 @@ describe('ping-ip Node - Performance Tests', function () {
             }
 
             // Mix of valid and invalid targets
-            n1.receive({ payload: '8.8.8.8' });        // Should succeed
+            n1.receive({ payload: '127.0.0.1' });        // Should succeed
             n1.receive({ payload: '192.168.999.999' }); // Should fail
-            n1.receive({ payload: '1.1.1.1' });        // Should succeed
+            n1.receive({ payload: '127.0.0.3' });        // Should succeed
             n1.receive({ payload: '10.255.255.1' });   // Should fail
         });
     });    it('should handle rapid sequential requests', function (done) {
@@ -167,7 +167,7 @@ describe('ping-ip Node - Performance Tests', function () {
             var requestCount = 0;
             var interval = setInterval(() => {
                 if (requestCount < totalRequests) {
-                    n1.receive({ payload: '8.8.8.8' });
+                    n1.receive({ payload: '127.0.0.1' });
                     requestCount++;
                 } else {
                     clearInterval(interval);
@@ -203,7 +203,7 @@ describe('ping-ip Node - Performance Tests', function () {
             // Send many requests to test memory management
             for (let i = 0; i < totalRequests; i++) {
                 setTimeout(() => {
-                    n1.receive({ payload: '8.8.8.8' });
+                    n1.receive({ payload: '127.0.0.1' });
                 }, i * 100); // Increased interval
             }
         });

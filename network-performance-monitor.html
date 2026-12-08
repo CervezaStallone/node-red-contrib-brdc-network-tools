@@ -46,7 +46,7 @@
             
             function addTargetToList(target) {
                 var row = $('<div class="target-row" style="margin-bottom: 5px;"></div>');
-                row.append('<span style="display: inline-block; width: 200px;">' + target + '</span>');
+                row.append($('<span style="display: inline-block; width: 200px;"></span>').text(target));
                 row.append('<button type="button" class="remove-target-btn" style="margin-left: 10px;">Remove</button>');
                 
                 row.find('.remove-target-btn').click(function() {
