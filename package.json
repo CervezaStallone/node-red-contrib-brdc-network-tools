@@ -73,7 +73,7 @@
   },
   "dependencies": {
     "bonjour": "3.5.1",
-    "net-snmp": "3.26.3",
+    "net-snmp": "3.29.3",
     "ping": "^1.0.0"
   },
   "devDependencies": {
